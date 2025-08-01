@@ -1,23 +1,42 @@
-import { Slot } from "expo-router";
-import { Platform, View } from "react-native";
-import { Poppins_300Light, useFonts } from "@expo-google-fonts/poppins";
-import { Inter_400Regular, Inter_300Light } from "@expo-google-fonts/inter";
-import Head from "expo-router/head";
+import { AuthProvider, useAuth } from "@/lib/auth-context";
+import { Stack, useRouter, useSegments } from "expo-router";
+import { useEffect } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { PaperProvider } from "react-native-paper";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
-export default function HomeLayout() {
-  const [loaded, error] = useFonts({
-    Poppins_300Light,
-    Inter_400Regular,
-    Inter_300Light,
-  });
+function RouteGuard({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const { user, isLoadingUser } = useAuth();
+  const segments = useSegments();
+
+  useEffect(() => {
+    const inAuthGroup = segments[0] === "auth";
+
+    if (!user && !inAuthGroup && !isLoadingUser) {
+      router.replace("/auth");
+    } else if (user && inAuthGroup && !isLoadingUser) {
+      router.replace("/");
+    }
+  }, [user, segments]);
+
+  return <>{children}</>;
+}
+
+export default function RootLayout() {
   return (
-    <View style={{ flex: 1, backgroundColor: "#FAFAFB" }}>
-      {Platform.OS === "web" && (
-        <Head>
-          <title>Appwrite + React Native</title>
-        </Head>
-      )}
-      <Slot />
-    </View>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <AuthProvider>
+        <PaperProvider>
+          <SafeAreaProvider>
+            <RouteGuard>
+              <Stack>
+                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              </Stack>
+            </RouteGuard>
+          </SafeAreaProvider>
+        </PaperProvider>
+      </AuthProvider>
+    </GestureHandlerRootView>
   );
 }
